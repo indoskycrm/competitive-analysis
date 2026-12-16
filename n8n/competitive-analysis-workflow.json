@@ -1,0 +1,224 @@
+{
+  "name": "Competitive Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "competitive-analysis",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-240, 0],
+      "webhookId": "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Webhook').first().json.body.company.website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "CompetitiveAnalysisPOC/1.0 (assignment research; public pages only)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f",
+      "name": "Fetch company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [20, 0],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Webhook').first().json.body.competitors[0].website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "CompetitiveAnalysisPOC/1.0 (assignment research; public pages only)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f70",
+      "name": "Fetch competitor 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280, 0],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Webhook').first().json.body.competitors[1].website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "CompetitiveAnalysisPOC/1.0 (assignment research; public pages only)"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7081",
+      "name": "Fetch competitor 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [540, 0],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Webhook').first().json.body || {};\nconst targets = {\n  company: body.company || {},\n  competitor_1: (body.competitors || [])[0] || {},\n  competitor_2: (body.competitors || [])[1] || {}\n};\n\nfunction rawText(nodeName) {\n  try {\n    const item = $(nodeName).all()[0];\n    const json = (item && item.json) || {};\n    const raw = json.data !== undefined ? json.data : json.body;\n    if (typeof raw === 'string') return raw;\n    return raw ? JSON.stringify(raw) : '';\n  } catch (e) {\n    return '';\n  }\n}\n\nfunction clean(html) {\n  return String(html || '')\n    .replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')\n    .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')\n    .replace(/<noscript[\\s\\S]*?<\\/noscript>/gi, ' ')\n    .replace(/<svg[\\s\\S]*?<\\/svg>/gi, ' ')\n    .replace(/<[^>]+>/g, ' ')\n    .replace(/&nbsp;/gi, ' ')\n    .replace(/&amp;/gi, '&')\n    .replace(/&lt;/gi, '<')\n    .replace(/&gt;/gi, '>')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction titleOf(html) {\n  const match = String(html || '').match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\n  return match ? clean(match[1]).slice(0, 300) : '';\n}\n\nfunction makePage(role, nodeName) {\n  const target = targets[role] || {};\n  const html = rawText(nodeName);\n  const text = clean(html).slice(0, 6000);\n  return {\n    role: role,\n    name: target.name || '',\n    requested_url: target.website || '',\n    final_url: target.website || '',\n    http_status: text ? 200 : 0,\n    title: titleOf(html),\n    text: text,\n    error: text ? null : 'No readable public text was returned for this page.'\n  };\n}\n\nconst pages = [\n  makePage('company', 'Fetch company'),\n  makePage('competitor_1', 'Fetch competitor 1'),\n  makePage('competitor_2', 'Fetch competitor 2')\n];\n\nreturn [{\n  json: {\n    analysis_id: body.analysis_id || '',\n    status: 'completed',\n    error: null,\n    pages: pages,\n    limitations: [\n      'n8n fetched public HTML pages only. Pricing, feature, and customer facts appear only when the page text contained them.'\n    ]\n  }\n}];"
+      },
+      "id": "f6a7b8c9-d0e1-4f2a-9b3c-4d5e6f708192",
+      "name": "Extract text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Webhook').first().json.body.callback_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Callback-Secret",
+              "value": "={{ $env.N8N_CALLBACK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a7b8c9d0-e1f2-4a3b-8c4d-5e6f708192a3",
+      "name": "Send evidence to backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1060, 0],
+      "onError": "stopWorkflow"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Fetch company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch company": {
+      "main": [
+        [
+          {
+            "node": "Fetch competitor 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch competitor 1": {
+      "main": [
+        [
+          {
+            "node": "Fetch competitor 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch competitor 2": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text": {
+      "main": [
+        [
+          {
+            "node": "Send evidence to backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "c9d0e1f2-a3b4-4c5d-9e6f-708192a3b4c5",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

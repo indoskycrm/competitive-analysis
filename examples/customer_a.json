@@ -1,0 +1,12 @@
+{
+  "company_name": "Linear",
+  "company_website": "https://linear.app",
+  "company_description": "Issue tracking for software teams. This text is self-reported, not a public source.",
+  "competitors": [
+    {"name": "Jira", "website": "https://www.atlassian.com/software/jira"},
+    {"name": "Height", "website": "https://height.app"}
+  ],
+  "priorities": ["features", "positioning"],
+  "recipient_email": "managerA@example.com",
+  "auto_deliver": false
+}

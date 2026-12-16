@@ -1,0 +1,35 @@
+# Local n8n plus the API. The workflow JSON is imported by hand in the n8n UI.
+# N8N_CALLBACK_SECRET here must match N8N_CALLBACK_SECRET in .env.
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      EXECUTION_MODE: n8n
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/competitive-analysis
+      N8N_CALLBACK_URL: http://backend:8000/webhooks/n8n/evidence
+    depends_on:
+      - n8n
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: Asia/Kolkata
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      N8N_CALLBACK_SECRET: ${N8N_CALLBACK_SECRET:-dev-callback-secret}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-dev-n8n-encryption-key-change-me}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

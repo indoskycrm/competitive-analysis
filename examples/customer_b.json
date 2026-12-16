@@ -1,0 +1,12 @@
+{
+  "company_name": "Figma",
+  "company_website": "https://www.figma.com",
+  "company_description": "Collaborative interface design. This text is self-reported, not a public source.",
+  "competitors": [
+    {"name": "Sketch", "website": "https://www.sketch.com"},
+    {"name": "Penpot", "website": "https://penpot.app"}
+  ],
+  "priorities": ["pricing", "target customers"],
+  "recipient_email": "managerB@example.com",
+  "auto_deliver": false
+}
